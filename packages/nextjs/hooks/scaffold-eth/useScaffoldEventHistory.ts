@@ -115,8 +115,8 @@ export const useScaffoldEventHistory = <
     fromBlock !== undefined
       ? fromBlock
       : BigInt(
-          deployedContractData && "deployedOnBlock" in deployedContractData
-            ? deployedContractData.deployedOnBlock || 0
+          deployedContractData && "deployedOnBlock" in deployedContractData && deployedContractData.deployedOnBlock
+            ? Number(deployedContractData.deployedOnBlock)
             : 0,
         );
 
@@ -158,25 +158,30 @@ export const useScaffoldEventHistory = <
       );
 
       setLastFetchedBlock(batchToBlock || blockNumber || 0n);
+      console.log("The last fetched block is:", lastFetchedBlock);
+      console.log("The data is:", data);
 
       return data;
     },
     enabled: enabled && isContractAddressAndClientReady && !isPollingActive, // Disable when polling starts
     initialPageParam: fromBlockValue,
     getNextPageParam: (lastPage, allPages, lastPageParam) => {
+      console.log("The blocknumber is:", blockNumber);
       if (!blockNumber || fromBlockValue >= blockNumber) return undefined;
 
       const nextBlock = lastPageParam + BigInt(blocksBatchSize);
+      console.log("The next block is:", nextBlock);
 
       // Don't go beyond the specified toBlock or current block
       const maxBlock = toBlock && toBlock < blockNumber ? toBlock : blockNumber;
+      console.log("The max block is:", maxBlock);
 
       if (nextBlock > maxBlock) return undefined;
 
       return nextBlock;
     },
     select: data => {
-      const events = data.pages.flat() as unknown as UseScaffoldEventHistoryData<
+      const allEvents = data.pages.flat() as unknown as UseScaffoldEventHistoryData<
         TContractName,
         TEventName,
         TBlockData,
@@ -184,12 +189,26 @@ export const useScaffoldEventHistory = <
         TReceiptData
       >;
 
+      // Deduplicate events based on unique combination of transactionHash, logIndex, and blockHash
+      const uniqueEvents = allEvents?.filter((event, index, self) => {
+        const eventKey = `${event.transactionHash}-${event.logIndex}-${event.blockHash}`;
+        const isDuplicate =
+          index !== self.findIndex(e => `${e.transactionHash}-${e.logIndex}-${e.blockHash}` === eventKey);
+        if (isDuplicate) {
+          console.log("Duplicate event detected:", eventKey, event);
+        }
+        return !isDuplicate;
+      });
+
+      console.log(`Events before deduplication: ${allEvents?.length}, after: ${uniqueEvents?.length}`);
+
       return {
-        pages: events?.reverse(),
+        pages: uniqueEvents?.reverse(),
         pageParams: data.pageParams,
       };
     },
   });
+  console.log("The query is:", query);
 
   // Check if we're caught up and should start polling
   const shouldStartPolling = () => {
@@ -231,6 +250,7 @@ export const useScaffoldEventHistory = <
 
       if (newEvents && newEvents.length > 0) {
         setLiveEvents(prev => [...newEvents, ...prev]);
+        console.log("The new events are:", newEvents);
       }
 
       setLastFetchedBlock(maxBlock);
@@ -248,13 +268,19 @@ export const useScaffoldEventHistory = <
       !query.isFetchingNextPage &&
       !query.error
     ) {
+      console.log("Fetching next page");
       query.fetchNextPage();
     }
-  }, [query, isPollingActive]);
+  }, [query, isPollingActive, watch]);
 
   // Combine historical data from infinite query with live events from watch hook
   const historicalEvents = query.data?.pages || [];
-  const combinedEvents = [...liveEvents, ...historicalEvents] as typeof historicalEvents;
+  console.log("The blahhh historical events are:", historicalEvents);
+  console.log("The blahhh live events are:", liveEvents);
+
+  // Only combine with live events if watch mode is enabled
+  const combinedEvents = watch ? ([...liveEvents, ...historicalEvents] as typeof historicalEvents) : historicalEvents;
+  console.log("The blahhh combined events are:", combinedEvents);
 
   return {
     data: combinedEvents,
