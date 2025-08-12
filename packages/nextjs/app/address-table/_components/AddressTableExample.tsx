@@ -19,7 +19,8 @@ type DeployedContractsType = {
 const deployedContracts = deployedContractsData as DeployedContractsType;
 
 export default function AddressTableExample() {
-  const { address, chainId, isConnected } = useAccount();
+  const { chainId, isConnected } = useAccount();
+  const address = "0x2F1ad369D2c81aD8620e47D80a28bF35faBcF030";
   const { targetNetwork } = useTargetNetwork();
   const { switchChain } = useSwitchChain();
   const [message, setMessage] = useState("");
@@ -58,24 +59,14 @@ export default function AddressTableExample() {
   });
 
   const {
-    data: sentMessages,
-    isLoading: isLoadingSentMessages,
-    error: errorReadingSentMessages,
-  } = useScaffoldEventHistory({
-    contractName: "ArbAddressTableExample",
-    eventName: "MessageSent",
-    watch: true,
-    filters: { sender: address },
-  });
-
-  const {
     data: receivedMessages,
     isLoading: isLoadingReceivedMessages,
     error: errorReadingReceivedMessages,
   } = useScaffoldEventHistory({
     contractName: "ArbAddressTableExample",
     eventName: "MessageSent",
-    watch: true,
+    fromBlock: 181594184n,
+    watch: false,
     filters: { recipient: address },
   });
 
@@ -184,28 +175,6 @@ export default function AddressTableExample() {
               <div className="card bg-base-100 shadow-xl">
                 <div className="card-body">
                   <h3 className="card-title">Message History</h3>
-                  {/* Sent Messages */}
-                  <div className="mb-4">
-                    <h4 className="text-lg font-semibold mb-2">Sent Messages</h4>
-                    {isLoadingSentMessages ? (
-                      <div>Loading sent messages...</div>
-                    ) : errorReadingSentMessages ? (
-                      <div className="text-error">Error loading sent messages</div>
-                    ) : sentMessages && sentMessages.length > 0 ? (
-                      <div className="space-y-2">
-                        {sentMessages.map((event: any, index: number) => (
-                          <div key={index} className="bg-base-100 p-3 rounded-lg text-sm">
-                            <div>To: {event?.args?.recipient}</div>
-                            <div>Message: {event?.args?.message}</div>
-                            <div>Value: {event?.args?.value ? formatEther(event?.args?.value) : "0"} ETH</div>
-                            <div className="opacity-70">Block: {event?.blockNumber?.toString()}</div>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <div>No sent messages</div>
-                    )}
-                  </div>
                   {/* Received Messages */}
                   <div>
                     <h4 className="text-lg font-semibold mb-2">Received Messages</h4>
@@ -215,14 +184,18 @@ export default function AddressTableExample() {
                       <div className="text-error">Error loading received messages</div>
                     ) : receivedMessages && receivedMessages.length > 0 ? (
                       <div className="space-y-2">
-                        {receivedMessages.map((event: any, index: number) => (
-                          <div key={index} className="bg-base-100 p-3 rounded-lg text-sm">
-                            <div>From: {event?.args?.sender}</div>
-                            <div>Message: {event?.args?.message}</div>
-                            <div>Value: {event?.args?.value ? formatEther(event?.args?.value) : "0"} ETH</div>
-                            <div className="opacity-70">Block: {event?.blockNumber?.toString()}</div>
-                          </div>
-                        ))}
+                        {receivedMessages.map(event => {
+                          console.log("Te received messages are:", receivedMessages);
+                          console.log("The event logIndex is", event.logIndex);
+                          return (
+                            <div key={event.logIndex} className="bg-base-100 p-3 rounded-lg text-sm">
+                              <div>From: {event?.args?.sender}</div>
+                              <div>Message: {event?.args?.message}</div>
+                              <div>Value: {event?.args?.value ? formatEther(event?.args?.value) : "0"} ETH</div>
+                              <div className="opacity-70">Block: {event?.blockNumber?.toString()}</div>
+                            </div>
+                          );
+                        })}
                       </div>
                     ) : (
                       <div>No received messages</div>

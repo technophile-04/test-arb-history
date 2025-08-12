@@ -32,7 +32,7 @@ export default function ContractState({ startBlock }: ContractStateProps) {
     contractName: "ArbAddressTableExample",
     eventName: "MessageSent",
     fromBlock: startBlock,
-    watch: true,
+    // watch: true,
     blockData: true,
     chainId: l2ChainId as 421614, // TODO: fix this type issue
   });
